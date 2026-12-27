@@ -27,6 +27,30 @@ else
   IDENTIFIER="$(node -e "console.log(require('node:url').pathToFileURL(process.argv[1]).href)" "$SRC")"
 fi
 
+cleanup_stale_installs() {
+  local home="$LOCALAPPDATA/hermes/plugins"
+  [[ -d "$home" ]] || return 0
+  local stale
+  stale="$(find "$home" -maxdepth 1 -type d -name '.install-*' 2>/dev/null || true)"
+  [[ -n "$stale" ]] || return 0
+  python -c '
+import ctypes, os, sys
+from ctypes import wintypes
+class S(ctypes.Structure):
+    _fields_ = [("hwnd", wintypes.HWND), ("wFunc", wintypes.UINT), ("pFrom", wintypes.LPCWSTR), ("pTo", wintypes.LPCWSTR), ("fFlags", wintypes.UINT), ("fAnyOperationsAborted", wintypes.BOOL), ("hNameMappings", ctypes.c_void_p), ("lpszProgressTitle", wintypes.LPCWSTR)]
+base = os.path.join(os.environ["LOCALAPPDATA"], "hermes", "plugins")
+flags = 0x0040 | 0x0010 | 0x0400 | 0x0004
+for name in os.listdir(base):
+    if not name.startswith(".install-"):
+        continue
+    p = os.path.join(base, name)
+    op = S(None, 3, p + "\0\0", None, flags, False, None, None)
+    ctypes.windll.shell32.SHFileOperationW(ctypes.byref(op))
+' >/dev/null 2>&1 || true
+}
+
+cleanup_stale_installs
+
 if hermes plugins show "$NAME" 2>/dev/null | grep -q "Status:"; then
   hermes plugins disable "$NAME" >/dev/null 2>&1 || true
   hermes gateway restart >/dev/null 2>&1 || true
