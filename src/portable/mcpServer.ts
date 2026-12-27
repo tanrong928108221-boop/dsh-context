@@ -3,6 +3,7 @@ import {homedir} from 'node:os'
 import {join} from 'node:path'
 import {
   AGENT_SYSTEM_ORDER,
+  CONNECTION_STATUSES,
   isAgentConnectionStatus,
   isAgentSystemId,
   parseAgentsRegistryState,
@@ -17,6 +18,7 @@ import {
 import {
   AGENT_ROLES,
   calculateProjectMetrics,
+  EVIDENCE_KINDS,
   createDefaultSnapshot,
   isAgentRole,
   isEvidenceKind,
@@ -38,8 +40,6 @@ import {
 export const MCP_SERVER_NAME = 'dsh-context'
 export const MCP_SERVER_VERSION = '1.0.0'
 const DEFAULT_PROTOCOL_VERSION = '2025-06-18'
-const EVIDENCE_KINDS: readonly EvidenceKind[] = ['code', 'test', 'build', 'lint', 'review', 'deploy', 'note']
-const CONNECTION_STATUSES: readonly AgentConnectionStatus[] = ['connected', 'standby', 'disconnected', 'error']
 
 export interface McpToolDefinition {
   readonly name: string

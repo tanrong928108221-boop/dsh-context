@@ -125,11 +125,13 @@ export const AGENT_ROLES: readonly AgentRole[] = ['planner', 'architect', 'coder
 
 export const TASK_STATUSES: readonly TaskStatus[] = ['PENDING', 'IN_PROGRESS', 'IMPLEMENTED', 'TESTED', 'VERIFIED', 'BLOCKED']
 
+export const EVIDENCE_KINDS: readonly EvidenceKind[] = ['code', 'test', 'build', 'lint', 'review', 'deploy', 'note']
+
 export const STATUS_WEIGHTS: Readonly<Record<TaskStatus, number>> = {PENDING: 0, BLOCKED: 0.1, IN_PROGRESS: 0.25, IMPLEMENTED: 0.6, TESTED: 0.85, VERIFIED: 1}
 
 const VALID_ROLE_SET = new Set<string>(AGENT_ROLES)
 const VALID_STATUS_SET = new Set<string>(TASK_STATUSES)
-const VALID_EVIDENCE_SET = new Set<string>(['code', 'test', 'build', 'lint', 'review', 'deploy', 'note'])
+const VALID_EVIDENCE_SET = new Set<string>(EVIDENCE_KINDS)
 
 export function isAgentRole(value: unknown): value is AgentRole {
   return typeof value === 'string' && VALID_ROLE_SET.has(value)

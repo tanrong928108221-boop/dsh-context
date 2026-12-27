@@ -53,6 +53,8 @@ export interface AgentsRegistryState {
 
 export const AGENT_SYSTEM_ORDER: readonly AgentSystemId[] = ['hermes', 'workbuddy', 'codex', 'antigravity']
 
+export const CONNECTION_STATUSES: readonly AgentConnectionStatus[] = ['connected', 'standby', 'disconnected', 'error']
+
 export const AGENT_DEFAULT_CONFIGS: Readonly<Record<AgentSystemId, AgentDefaultConfig>> = {
   hermes: {
     id: 'hermes',
@@ -156,7 +158,7 @@ export function contextUsageRatioOf(snapshot: AgentContextSnapshot): number {
 }
 
 export function isAgentConnectionStatus(value: unknown): value is AgentConnectionStatus {
-  return value === 'connected' || value === 'standby' || value === 'disconnected' || value === 'error'
+  return typeof value === 'string' && CONNECTION_STATUSES.includes(value as AgentConnectionStatus)
 }
 
 export function sanitizeAgentContext(id: AgentSystemId, raw: Partial<AgentContextSnapshot>): AgentContextSnapshot {

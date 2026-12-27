@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 // src/shared/agentsRegistry.ts
 var AGENT_SYSTEM_ORDER = ["hermes", "workbuddy", "codex", "antigravity"];
+var CONNECTION_STATUSES = ["connected", "standby", "disconnected", "error"];
 var AGENT_DEFAULT_CONFIGS = {
   hermes: {
     id: "hermes",
@@ -100,7 +101,7 @@ function updateAgentContext(state, id, patch) {
   return { ...state, agents: { ...state.agents, [id]: { ...prev, context: { ...prev.context, ...patch } } } };
 }
 function isAgentConnectionStatus(value) {
-  return value === "connected" || value === "standby" || value === "disconnected" || value === "error";
+  return typeof value === "string" && CONNECTION_STATUSES.includes(value);
 }
 function sanitizeAgentContext(id, raw) {
   const defaults = AGENT_DEFAULT_CONFIGS[id];
@@ -151,10 +152,11 @@ function parseAgentsRegistryState(raw, defaultAgentId = "hermes") {
 var TASK_PROGRESS_VERSION = 1;
 var AGENT_ROLES = ["planner", "architect", "coder", "tester", "reviewer", "debugger", "deployer"];
 var TASK_STATUSES = ["PENDING", "IN_PROGRESS", "IMPLEMENTED", "TESTED", "VERIFIED", "BLOCKED"];
+var EVIDENCE_KINDS = ["code", "test", "build", "lint", "review", "deploy", "note"];
 var STATUS_WEIGHTS = { PENDING: 0, BLOCKED: 0.1, IN_PROGRESS: 0.25, IMPLEMENTED: 0.6, TESTED: 0.85, VERIFIED: 1 };
 var VALID_ROLE_SET = new Set(AGENT_ROLES);
 var VALID_STATUS_SET = new Set(TASK_STATUSES);
-var VALID_EVIDENCE_SET = new Set(["code", "test", "build", "lint", "review", "deploy", "note"]);
+var VALID_EVIDENCE_SET = new Set(EVIDENCE_KINDS);
 function isAgentRole(value) {
   return typeof value === "string" && VALID_ROLE_SET.has(value);
 }
@@ -522,8 +524,6 @@ function parseTaskProgressSnapshot(raw) {
 var MCP_SERVER_NAME = "dsh-context";
 var MCP_SERVER_VERSION = "1.0.0";
 var DEFAULT_PROTOCOL_VERSION = "2025-06-18";
-var EVIDENCE_KINDS = ["code", "test", "build", "lint", "review", "deploy", "note"];
-var CONNECTION_STATUSES = ["connected", "standby", "disconnected", "error"];
 function objectSchema(properties, required = []) {
   return { type: "object", properties, ...required.length === 0 ? {} : { required } };
 }
