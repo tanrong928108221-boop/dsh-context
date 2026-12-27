@@ -2,6 +2,7 @@ import {createElement as h} from 'react'
 import {makeAgentHeads} from './agentHeads'
 import {clearAttachmentPaths} from './attachmentSource'
 import {registerContextCommand} from './command'
+import {makeAgentSwitcherPanel} from './components/agentSwitcherPanel'
 import {makeContextJumpButton} from './components/contextJump'
 import {makeContextModal} from './components/contextModal'
 import {makeContextSection} from './components/contextPanel'
@@ -9,6 +10,7 @@ import {makeContextView} from './components/contextView'
 import {makeFleetView} from './components/fleetView'
 import {makeOverviewPanel} from './components/overviewPanel'
 import {makePluginConfigCard} from './components/settingsCard'
+import {makeTaskProgressView} from './components/taskProgressView'
 import {registerCostRefresh, resetCostRefresh} from './costRefresh'
 import {watchDesktopFiles} from './dshFaces'
 import {watchFleetTab} from './fleetTab'
@@ -24,6 +26,7 @@ import {createContextSettings, type ConfigFormsFace, type SettingsField} from '.
 import {resetShadowWatches} from './shadowWatch'
 import {watchSidebarContextTab} from './sidebar'
 import {installFallbackStyles} from './styleSheets'
+import {watchTaskProgressTab} from './taskProgressTab'
 import {resetTimelineDetailStores} from './timelineSource'
 import {watchGate} from './toggleGate'
 import {resetVersionSource} from './versionSource'
@@ -50,8 +53,10 @@ import './styles/pulse.css'
 import './styles/pulseFiles.css'
 import './styles/overview.css'
 import './styles/contextPanel.css'
+import './styles/agentSwitcher.css'
 import './styles/dateRange.css'
 import './styles/recom.css'
+import './styles/taskProgress.css'
 
 const NS = 'dsh-context'
 
@@ -101,6 +106,7 @@ function apply(ctx: ClientCtx): void {
   const heads = makeAgentHeads()
   const ContextView = makeContextView(ctx, kit, settings, heads)
   const FleetView = makeFleetView(ctx, kit, heads, settings)
+  const TaskProgressView = makeTaskProgressView(ctx, kit)
 
   ctx.effect(
     () =>
@@ -115,6 +121,7 @@ function apply(ctx: ClientCtx): void {
   )
 
   ctx.effect(() => watchFleetTab(ctx, settings, props => h(FleetView, props as unknown as Parameters<typeof FleetView>[0]), t, NS), 'dsh-context: fleet tab')
+  ctx.effect(() => watchTaskProgressTab(ctx, props => h(TaskProgressView, props as unknown as Parameters<typeof TaskProgressView>[0]), t, NS), 'dsh-context: task progress tab')
 
   const ContextJump = makeContextJumpButton(ctx, kit, settings)
   ctx.slots.inject(JUMP_SLOT, () => ctx.slots.register({name: JUMP_SLOT, id: JUMP_ID, order: 20, locale: NS}, props => h(ContextJump, props)))
@@ -155,6 +162,16 @@ function apply(ctx: ClientCtx): void {
 
   const OverviewPanel = makeOverviewPanel(ctx, kit, settings)
   ctx.effect(() => watchInsightPage(ctx, settings, props => h(OverviewPanel, props as unknown as Parameters<typeof OverviewPanel>[0]), t, NS), 'dsh-context: insight page')
+
+  const AgentSwitcherPanel = makeAgentSwitcherPanel(kit)
+  ctx.effect(() => {
+    const dispose = ctx.slots.inject('dsh-context.agent-switcher', () =>
+      ctx.slots.register({name: 'dsh-context.agent-switcher', id: 'agent-switcher', order: 10, locale: NS}, props => h(AgentSwitcherPanel, props as Parameters<typeof AgentSwitcherPanel>[0])),
+    )
+    return () => {
+      if (typeof dispose === 'function') (dispose as () => void)()
+    }
+  }, 'dsh-context: agent switcher')
 
   const cardFace = (): {hooks: {contextSettings: typeof settings.store}; set: (field: SettingsField, value: string) => void} => ({
     hooks: {contextSettings: settings.store},

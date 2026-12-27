@@ -32,8 +32,10 @@ interface GitState {
 
 interface BuildTimings {
   hostJsMs: number
+  bridgeJsMs: number
   clientMs: number
   hostBytes: number
+  bridgeBytes: number
   clientBytes: number
   sheets: number
   totalMs: number
@@ -136,6 +138,25 @@ function hostExternalPlugin(): BunPlugin {
       })
     },
   }
+}
+
+async function buildBridgeJs(): Promise<{ms: number; bytes: number}> {
+  const t0 = performance.now()
+  const result = await Bun.build({
+    entrypoints: [join(root, 'src/bridge/index.ts')],
+    target: 'browser',
+    format: 'esm',
+    minify: !WATCH,
+    sourcemap: 'none',
+    env: 'disable',
+    define: {'process.env.NODE_ENV': JSON.stringify(NODE_ENV)},
+  })
+  assertBuildSucceeded(result.success, result.logs, 'bridge bundle')
+  const entry = result.outputs.find(output => output.kind === 'entry-point')
+  if (entry === undefined) throw new Error('bridge bundle produced no entry-point output')
+  const code = artifactBanner() + (await entry.text())
+  writeAtomic(join(libDir, 'bridge.js'), code)
+  return {ms: performance.now() - t0, bytes: Buffer.byteLength(code)}
 }
 
 async function buildHostJs(): Promise<{ms: number; bytes: number}> {
@@ -313,8 +334,18 @@ async function buildClient(): Promise<{ms: number; bytes: number; sheets: number
 async function buildOnce(): Promise<BuildTimings> {
   const t0 = performance.now()
   const hostJs = await buildHostJs()
+  const bridgeJs = await buildBridgeJs()
   const client = await buildClient()
-  return {hostJsMs: hostJs.ms, clientMs: client.ms, hostBytes: hostJs.bytes, clientBytes: client.bytes, sheets: client.sheets, totalMs: performance.now() - t0}
+  return {
+    hostJsMs: hostJs.ms,
+    bridgeJsMs: bridgeJs.ms,
+    clientMs: client.ms,
+    hostBytes: hostJs.bytes,
+    bridgeBytes: bridgeJs.bytes,
+    clientBytes: client.bytes,
+    sheets: client.sheets,
+    totalMs: performance.now() - t0,
+  }
 }
 
 function formatBuildPart(label: string, ms: number, details: string[] = []): string {
@@ -331,8 +362,9 @@ async function runWatch(): Promise<void> {
     .then(stats => {
       Bun.gc(true)
       const host = formatBuildPart('host', stats.hostJsMs, [formatBytes(stats.hostBytes)])
+      const bridge = formatBuildPart('bridge', stats.bridgeJsMs, [formatBytes(stats.bridgeBytes)])
       const client = formatBuildPart('client', stats.clientMs, [formatBytes(stats.clientBytes), `${stats.sheets} sheets`])
-      watchLog('log', `${paint('initial:', 'green')} ${host}, ${client}, ${formatBuildPart('total', stats.totalMs)}`)
+      watchLog('log', `${paint('initial:', 'green')} ${host}, ${bridge}, ${client}, ${formatBuildPart('total', stats.totalMs)}`)
     })
     .catch((error: unknown) => {
       logBuildFailure(error)
@@ -341,7 +373,7 @@ async function runWatch(): Promise<void> {
 
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
-  const pendingTargets = new Set<'host' | 'client'>()
+  const pendingTargets = new Set<'host' | 'bridge' | 'client'>()
   const extraWatchers = new Map<string, FSWatcher>()
 
   function scheduleCycle(): void {
@@ -352,7 +384,7 @@ async function runWatch(): Promise<void> {
     }, 30)
   }
 
-  function markDirty(...targets: Array<'host' | 'client'>): void {
+  function markDirty(...targets: Array<'host' | 'bridge' | 'client'>): void {
     for (const target of targets) pendingTargets.add(target)
     scheduleCycle()
   }
@@ -376,13 +408,16 @@ async function runWatch(): Promise<void> {
     pendingTargets.clear()
     const t0 = performance.now()
     let host: {ms: number; bytes: number} | undefined
+    let bridge: {ms: number; bytes: number} | undefined
     let client: {ms: number; bytes: number} | undefined
     try {
       if (batch.has('host')) host = await buildHostJs()
+      if (batch.has('bridge')) bridge = await buildBridgeJs()
       if (batch.has('client')) client = await buildClient()
       Bun.gc(true)
       const parts: string[] = []
       if (host !== undefined) parts.push(formatBuildPart('host', host.ms, [formatBytes(host.bytes)]))
+      if (bridge !== undefined) parts.push(formatBuildPart('bridge', bridge.ms, [formatBytes(bridge.bytes)]))
       if (client !== undefined) parts.push(formatBuildPart('client', client.ms, [formatBytes(client.bytes)]))
       parts.push(formatBuildPart('total', performance.now() - t0))
       watchLog('log', `${paint('rebuild:', 'cyan')} ${parts.join(', ')}`)
@@ -403,9 +438,10 @@ async function runWatch(): Promise<void> {
       }
       if (filename.endsWith('.tmp')) return
       const top = filename.split(/[\\/]/)[0]
-      if (top === 'host') markDirty('host')
+      if (top === 'host') markDirty('host', 'bridge')
+      else if (top === 'bridge') markDirty('bridge')
       else if (top === 'client') markDirty('client')
-      else markDirty('host', 'client')
+      else markDirty('host', 'bridge', 'client')
     }),
     watch(root, (_event, filename) => {
       if (filename === 'package.json') markDirty('host', 'client')
@@ -484,7 +520,7 @@ async function main(): Promise<void> {
   mkdirSync(libDir, {recursive: true})
   const stats = await buildOnce()
   console.log(
-    `built lib/ with bun build in ${Math.round(stats.totalMs)}ms (host ${stats.hostBytes}B in ${Math.round(stats.hostJsMs)}ms, client ${stats.clientBytes}B in ${Math.round(stats.clientMs)}ms, ${stats.sheets} stylesheets)`,
+    `built lib/ with bun build in ${Math.round(stats.totalMs)}ms (host ${stats.hostBytes}B in ${Math.round(stats.hostJsMs)}ms, bridge ${stats.bridgeBytes}B in ${Math.round(stats.bridgeJsMs)}ms, client ${stats.clientBytes}B in ${Math.round(stats.clientMs)}ms, ${stats.sheets} stylesheets)`,
   )
 }
 

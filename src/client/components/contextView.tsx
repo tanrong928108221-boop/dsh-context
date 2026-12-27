@@ -35,9 +35,10 @@ import {tallyEntriesOf} from '../tallySort'
 import {metricOfChoice, type TimelineMetric} from '../timelineMetric'
 import {makeDeltaFetcher} from '../timelineSource'
 import {useFileOpener, useFilePreview, usePathPreview} from '../useFileOpener'
-import {openFleetView, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest} from '../viewFocus'
+import {activateViewTab, openFleetView, subscribeContextFocus, takeContextFocusRequest, useFleetMemberFocus, type ContextFocusRequest} from '../viewFocus'
 import type {ViewKit} from '../viewkit'
 import {makeAgentGraph} from './agentGraph'
+import {makeAgentSwitcherPanel} from './agentSwitcherPanel'
 import {makeContextBrowser, type CatFocus} from './browser'
 import {stepStampOf} from './browserHelpers'
 import {makeCardSkeletons} from './cardSkeletons'
@@ -60,6 +61,7 @@ import {makeStatsContext, makeSubagentCost, type StatsEventKind, type StatsJump}
 import {useStatsCardLink} from './statsLink'
 import {makeStatsTiming} from './statsTiming'
 import {makeStatsTokens} from './statsTokens'
+import {makeTaskProgressCard} from './taskProgressCard'
 import {makeTimelineChart} from './timelineChart'
 import {aggregateByTurn, attachMarkers, boundaryIndex, jumpTargetOf, turnStepsOf} from './timelineModel'
 import {makeTimelineOverview} from './timelineOverview'
@@ -107,6 +109,8 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
   const ContextBrowser = makeContextBrowser(kit, StackedBar, settings)
   const Skeletons = makeCardSkeletons(kit)
   const AgentGraph = makeAgentGraph(ctx, kit, heads)
+  const AgentSwitcherPanel = makeAgentSwitcherPanel(kit)
+  const TaskProgressCard = makeTaskProgressCard(kit)
   const ErrorBoundary = makeErrorBoundary(t)
 
   function ContextViewBody(props: ContextViewProps): ReactElement {
@@ -825,6 +829,7 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
             </div>
           </div>
         )}
+        <AgentSwitcherPanel sessionId={sessionKey} liveUsedTokens={head.tokens} liveContextWindow={head.window} liveModel={data.model} liveTurns={counts.turns} liveToolCalls={data.toolCalls} />
         <div className="lc-cols lc-head" style={{'--lc-tstrip-opacity': stripOpacity, '--lc-tstrip-duration': stripDuration} as CSSProperties}>
           <StatsTokens {...token.stats} locale={activeLocale} nodes={token.nodes} requests={token.requests} reserve={token.reserve} linkKey={cardLink.tokenLink} onLink={cardLink.onTokenHover} />
           <StatsTiming
@@ -924,6 +929,17 @@ export function makeContextView(ctx: ClientCtx, kit: ViewKit, settings: ContextS
         </div>
 
         {inSidebar ? <AgentGraph sessionId={typeof sessionId === 'string' ? sessionId : undefined} self={agentSelfOf(data, pressure, breakdown, usage)} focusId={focusMember} /> : null}
+
+        <TaskProgressCard
+          compact
+          onOpen={
+            inSidebar
+              ? undefined
+              : () => {
+                  activateViewTab(t('tab.taskProgress'))
+                }
+          }
+        />
 
         <div className="lc-foot">{t('footer')}</div>
 

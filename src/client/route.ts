@@ -24,7 +24,20 @@ export interface RouteEnvelope<T> {
   unchanged: boolean
 }
 
+export type RouteTransport = (route: string, body: unknown, signal?: AbortSignal) => Promise<Response>
+
+let customTransport: RouteTransport | null = null
+
+export function setRouteTransport(transport: RouteTransport | null): void {
+  customTransport = transport
+}
+
+export function getRouteTransport(): RouteTransport | null {
+  return customTransport
+}
+
 function postJson(route: string, body: unknown, options: RouteOptions = {}): Promise<Response> {
+  if (customTransport !== null) return customTransport(route, body, options.signal)
   return fetch(route, {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), ...(options.signal === undefined ? {} : {signal: options.signal})})
 }
 

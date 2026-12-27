@@ -55,6 +55,18 @@ Fill `dsh-context` in the **Add plugin** wizard's search box, and click **Instal
 
 ![Add_plugin_wizard](https://cdn.jsdelivr.net/gh/bowenliang123/dsh-context@main/docs/add-plugin-wizard.png)
 
+### Install on Hermes Agent, WorkBuddy, and other Agent Plugins v1 clients
+
+The repository ships a portable Agent Plugins 1.0.0 package at `portable/dsh-context/` with two skills (`task-progress`, `agent-coordination`) and a local stdio MCP server exposing task progress and multi-agent registry tools. It requires Node.js 20+ on `PATH`.
+
+```bash
+hermes plugins install bowenliang123/dsh-context#portable/dsh-context
+hermes plugins enable dsh-context
+hermes plugins doctor dsh-context
+```
+
+For WorkBuddy, register `portable/dsh-context` in the local `workbuddy-plugins-local` marketplace and enable it. Any other client that supports Agent Plugins 1.0.0 can install the same directory through its `plugin.json`, `mcp.json`, and `skills/` layout.
+
 ### Install with `dsh` cli
 
 Install [`dsh-context`](https://www.npmjs.com/package/dsh-context) plugin from [DeepSeek Harness](https://www.npmjs.com/package/@deepseek-ai/dsh):

@@ -127,6 +127,27 @@ export function apply(ctx: Context, config: Config): void {
 }
 
 export {startFoldWorkerChannel}
+export {createUniversalHostBridge, createUniversalStore, mountUniversalPlugin} from './universalBridge'
+export type {
+  BridgeLogger,
+  BridgeRpcEvent,
+  BridgeRpcMessage,
+  BridgeRpcRequest,
+  BridgeRpcResponse,
+  BridgeRpcStore,
+  DispatchResult,
+  HarnessPlatform,
+  IpcChannelLike,
+  RegisteredBridgeRoute,
+  RuntimeSurface,
+  StorageEventTargetLike,
+  StorageLike,
+  UniversalContextLike,
+  UniversalHostBridge,
+  UniversalHostBridgeOptions,
+  UniversalStore,
+  WebSocketLike,
+} from './universalBridge'
 
 export type {Category, ContextEventRecord, RequestRecord, Snapshot, ContextTimeline, SurfaceNode} from '../shared/types'
 export type {ActivityDay, ContextActivity, ContextHeaders, HeaderRecord, HeaderTool, ContextTimelineDetail, TimelineCounts, TimelineLast} from '../shared/types'

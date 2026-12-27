@@ -31,6 +31,7 @@ await vi.mock('@deepseek-ai/dsh-client-ui-primitives', async () => {
     JsonTree: () => React.createElement('div', null, 'json-tree'),
     IconCopyOutlineRegular: () => React.createElement('span', null),
     IconCheckOutlineRegular: () => React.createElement('span', null),
+    IconChecklistOutlineRegular: () => React.createElement('span', null),
     IconSettingsOutlineMedium: () => React.createElement('span', null),
     useCodeHighlighter: () => () => {},
     useDismissOnOutsidePointer: () => {},

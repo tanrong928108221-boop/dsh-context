@@ -34,7 +34,9 @@
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./host": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./bridge": "./lib/bridge.js",
     "./package.json": "./package.json",
     "./locale/*.json": "./locale/*.json"
   },
@@ -42,6 +44,7 @@
     "icon.svg",
     "locale/*.json",
     "README*.md",
+    "lib/bridge.js",
     "lib/client.js",
     "lib/index.js",
     "cordis.patch.yml",
@@ -49,6 +52,7 @@
   ],
   "scripts": {
     "build": "bun scripts/build.ts",
+    "build:portable": "bun scripts/build-portable.ts",
     "lint": "bun lint",
     "lint:fix": "bun lint --fix",
     "fmt": "bun fmt",
@@ -158,5 +162,11 @@
     "shiki": "^4.6.1",
     "simple-icons": "16.38.1",
     "zustand": "~4.4.7"
+  },
+  "workspaces": [
+    "."
+  ],
+  "overrides": {
+    "zod": "^4.6.6"
   }
 }

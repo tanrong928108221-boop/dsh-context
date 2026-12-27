@@ -786,6 +786,25 @@ describe('ContextSection', () => {
     await m.unmount()
   })
 
+  test('opens the Task Progress tab from the panel entry and falls back to the Context tab when it is absent', async () => {
+    const taskProgress = tabOf('Task Progress')
+    const context = tabOf()
+    const dismiss = vi.fn()
+    const Section = section()
+    const m = await mount(h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead()), dismissOverlay: dismiss}))
+    await flush()
+    await click(query(m.container, '.lc-tp-panel-entry'))
+    assert.equal(taskProgress.clicks(), 1)
+    assert.equal(context.clicks(), 0)
+    assert.equal(dismiss.mock.calls.length, 1)
+    taskProgress.tab.remove()
+    tabs.delete(taskProgress.tab)
+    await click(query(m.container, '.lc-tp-panel-entry'))
+    assert.equal(context.clicks(), 1, 'a missing Task Progress tab falls back to the Context tab')
+    assert.equal(dismiss.mock.calls.length, 2)
+    await m.unmount()
+  })
+
   test('floats the step tip beside the Session panel and follows a scroll', async () => {
     const Section = section()
     const m = await mount(h('aside', {'data-session-panel': 'docked'}, h(Section, {sessionId: 's1', useProjection: projectionsOf(fullHead())})))

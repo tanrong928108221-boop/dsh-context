@@ -75,12 +75,12 @@ describe('client entry: identity and dictionaries', () => {
 })
 
 describe('client entry: conversation.view slot', () => {
-  test('registers the Context and Fleet tabs with locale-following labels and the expected component types', () => {
+  test('registers the Context, Fleet and Task Progress tabs with locale-following labels and the expected component types', () => {
     const ctx = new TestClientCtx({services: {sessions: {list: {getSnapshot: () => ({byId: {}}), subscribe: () => () => {}}}}})
     applyTo(ctx)
     const entries = ctx.slots.of('conversation.view')
-    assert.equal(entries.length, 2)
-    const [contextTab, fleetTab] = entries
+    assert.equal(entries.length, 3)
+    const [contextTab, fleetTab, taskProgressTab] = entries
     assert.equal(contextTab.registration.name, 'conversation.view')
     assert.equal(contextTab.registration.id, 'context')
     assert.equal(contextTab.registration.order, 20)
@@ -97,11 +97,19 @@ describe('client entry: conversation.view slot', () => {
     const fleetEl = fleetTab.component({sessionId: 's1', useProjection: () => {}}) as ReactElement
     assert.equal((fleetEl.type as {name: string}).name, 'FleetView')
 
+    assert.equal(taskProgressTab.registration.name, 'conversation.view')
+    assert.equal(taskProgressTab.registration.id, 'task-progress')
+    assert.equal(taskProgressTab.registration.order, 35)
+    assert.equal(taskProgressTab.registration.locale, 'dsh-context')
+    assert.equal(taskProgressTab.registration.label?.(), 'Task Progress')
+    const taskProgressEl = taskProgressTab.component({sessionId: 's1', useProjection: () => {}}) as ReactElement
+    assert.equal((taskProgressEl.type as {name: string}).name, 'TaskProgressView')
+
     const zh = new TestClientCtx({locale: 'zh'})
     applyTo(zh)
     assert.deepEqual(
       zh.slots.of('conversation.view').map(e => e.registration.label?.()),
-      ['上下文', '编队'],
+      ['上下文', '编队', '任务进度'],
     )
     zh.dispose()
     ctx.dispose()
@@ -162,7 +170,7 @@ describe('client entry: Session panel section', () => {
     assert.doesNotThrow(() => {
       applyTo(throwing)
     })
-    assert.equal(throwing.slots.of('conversation.view').length, 2)
+    assert.equal(throwing.slots.of('conversation.view').length, 3)
     assert.deepEqual(throwing.slots.of(slot), [])
     throwing.dispose()
 
@@ -171,7 +179,7 @@ describe('client entry: Session panel section', () => {
     assert.doesNotThrow(() => {
       applyTo(malformed)
     })
-    assert.equal(malformed.slots.of('conversation.view').length, 2)
+    assert.equal(malformed.slots.of('conversation.view').length, 3)
     malformed.dispose()
   })
 
@@ -187,7 +195,7 @@ describe('client entry: Session panel section', () => {
       applyTo(ctx)
     })
     assert.deepEqual(ctx.slots.of(slot), [])
-    assert.equal(ctx.slots.of('conversation.view').length, 2)
+    assert.equal(ctx.slots.of('conversation.view').length, 3)
     ctx.dispose()
   })
 })
@@ -196,13 +204,13 @@ describe('client entry: optional service seams', () => {
   test('absent sessions and inputTriggers are noops; a present sessions seam mounts and disposes the plugin cleanly', () => {
     const bare = new TestClientCtx()
     applyTo(bare)
-    assert.equal(bare.slots.of('conversation.view').length, 2, 'absent optional services still mount the tabs')
+    assert.equal(bare.slots.of('conversation.view').length, 3, 'absent optional services still mount the tabs')
     bare.dispose()
     assert.deepEqual(bare.slots.of('conversation.view'), [], 'dispose unwinds the tabs')
 
     const ctx = new TestClientCtx({services: {sessions: new TestSessions()}})
     applyTo(ctx)
-    assert.equal(ctx.slots.of('conversation.view').length, 2, 'the sessions seam never gates the mounts')
+    assert.equal(ctx.slots.of('conversation.view').length, 3, 'the sessions seam never gates the mounts')
     ctx.dispose()
     assert.deepEqual(ctx.slots.of('conversation.view'), [])
   })
@@ -391,8 +399,8 @@ describe('client entry: placement gating', () => {
     applyTo(ctx)
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['fleet'],
-      'the Context tab is dropped; the Fleet tab is not',
+      ['fleet', 'task-progress'],
+      'the Context tab is dropped; the Fleet and Task Progress tabs are not',
     )
     const tabs = registry()
     ctx.setService('sidebarRightTabs', tabs)
@@ -409,8 +417,8 @@ describe('client entry: placement gating', () => {
     applyTo(ctx)
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['fleet'],
-      'only the independent Fleet tab is served',
+      ['fleet', 'task-progress'],
+      'only the independent Fleet and Task Progress tabs are served',
     )
     const tabs = registry()
     ctx.setService('sidebarRightTabs', tabs)
@@ -418,7 +426,7 @@ describe('client entry: placement gating', () => {
 
     scope.emit({status: 'ready', value: {defaultPlacement: 'all'}, writable: true})
     assert.equal(tabs.definitions.length, 1, 'the sidebar joins live')
-    assert.equal(ctx.slots.of('conversation.view').length, 2, 'the Context tab joins live')
+    assert.equal(ctx.slots.of('conversation.view').length, 3, 'the Context tab joins live')
     ctx.dispose()
     assert.deepEqual(ctx.slots.of('conversation.view'), [])
     assert.deepEqual(ctx.slots.of('sidebar.right.pane.tab'), [])
@@ -447,21 +455,21 @@ describe('client entry: placement gating', () => {
     applyTo(ctx)
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['context'],
-      'the Context tab still serves',
+      ['context', 'task-progress'],
+      'the Context and Task Progress tabs still serve',
     )
 
     scope.emit({status: 'ready', value: {fleetTab: 'show'}, writable: true})
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['context', 'fleet'],
+      ['context', 'task-progress', 'fleet'],
       'showing seats the Fleet tab',
     )
 
     scope.emit({status: 'ready', value: {fleetTab: 'hide'}, writable: true})
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['context'],
+      ['context', 'task-progress'],
       'the Fleet tab alone is withdrawn',
     )
     ctx.dispose()
@@ -475,7 +483,7 @@ describe('client entry: placement gating', () => {
     assert.deepEqual(ctx.slots.of(slot), [], 'the hidden card seats no section')
     assert.deepEqual(
       ctx.slots.of('conversation.view').map(e => e.registration.id),
-      ['context', 'fleet'],
+      ['context', 'fleet', 'task-progress'],
       'the views are untouched',
     )
 
@@ -486,6 +494,24 @@ describe('client entry: placement gating', () => {
     assert.deepEqual(ctx.slots.of(slot), [], 'hiding withdraws it again')
     ctx.dispose()
     assert.deepEqual(ctx.slots.of(slot), [])
+  })
+})
+
+describe('client entry: agent switcher seat', () => {
+  test('registers the agent switcher panel slot and resolves its component type', () => {
+    const ctx = new TestClientCtx()
+    applyTo(ctx)
+    const entries = ctx.slots.of('dsh-context.agent-switcher')
+    assert.equal(entries.length, 1)
+    const {registration, component} = entries[0]
+    assert.equal(registration.name, 'dsh-context.agent-switcher')
+    assert.equal(registration.id, 'agent-switcher')
+    assert.equal(registration.order, 10)
+    assert.equal(registration.locale, 'dsh-context')
+    const el = component({}) as ReactElement
+    assert.equal((el.type as {name: string}).name, 'AgentSwitcherPanel')
+    ctx.dispose()
+    assert.deepEqual(ctx.slots.of('dsh-context.agent-switcher'), [])
   })
 })
 
@@ -523,7 +549,7 @@ describe('client entry: second-mount guard', () => {
     const ctx = new TestClientCtx()
     ctx.slots.register({name: 'conversation.chat.assistant-actions', id: 'feedback'}, () => null)
     applyTo(ctx)
-    assert.equal(ctx.slots.of('conversation.view').length, 2, 'the tabs register')
+    assert.equal(ctx.slots.of('conversation.view').length, 3, 'the tabs register')
     assert.equal(ctx.slots.of('conversation.chat.assistant-actions').length, 2, 'the jump registers beside the foreign row')
     ctx.dispose()
 
@@ -532,7 +558,7 @@ describe('client entry: second-mount guard', () => {
       throw new Error('boom')
     }
     applyTo(hostile)
-    assert.equal(hostile.slots.of('conversation.view').length, 2)
+    assert.equal(hostile.slots.of('conversation.view').length, 3)
     hostile.dispose()
   })
 })

@@ -786,6 +786,8 @@ describe('i18n', () => {
   const I18N_MODULE = /^i18n(?:[A-Z][a-z]+)?\.ts$/
 
   const DYNAMIC_PREFIXES = [
+    'agents.cap.',
+    'agents.status.',
     'browser.kind.',
     'browser.search.',
     'cat.',
@@ -809,6 +811,12 @@ describe('i18n', () => {
     'ov.heat.mon.',
     'ov.list.sort.',
     'ov.range.',
+    'taskProgress.action.',
+    'taskProgress.confidence.',
+    'taskProgress.evidence.',
+    'taskProgress.priority.',
+    'taskProgress.role.',
+    'taskProgress.status.',
     'tool.sort.',
     'timeline.ms.',
   ]

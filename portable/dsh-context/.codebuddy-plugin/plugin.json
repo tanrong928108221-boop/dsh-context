@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dsh-context",
+  "version": "1.0.0",
+  "description": "Cross-AI task progress tracking, evidence capture, and multi-agent context coordination through a local MCP server.",
+  "author": {"name": "bowenliang123", "url": "https://github.com/bowenliang123"},
+  "homepage": "https://github.com/bowenliang123/dsh-context",
+  "repository": "https://github.com/bowenliang123/dsh-context",
+  "license": "Apache-2.0",
+  "keywords": ["ai", "task-progress", "multi-agent", "context", "mcp", "hermes", "workbuddy", "codex"],
+  "extensions": {
+    "ai.workbuddy": {
+      "schemaVersion": "1.0.0",
+      "display": {
+        "displayName": {"zh": "上下文与任务进度", "en": "Context & Task Progress"},
+        "description": {
+          "zh": "跨 AI 的任务进度追踪、证据留痕与多 Agent 上下文协同本地 MCP 插件。",
+          "en": "Cross-AI task progress tracking, evidence capture, and multi-agent context coordination via a local MCP server."
+        }
+      },
+      "connectors": [
+        {
+          "id": "dsh-context.dsh-context",
+          "name": "dsh-context",
+          "displayName": {"zh": "上下文与任务进度服务", "en": "Context & Task Progress Server"},
+          "description": {
+            "zh": "本地 stdio MCP 服务，管理任务进度、证据、交接与多 Agent 注册表。",
+            "en": "Local stdio MCP server for task progress, evidence, handoffs, and the multi-agent registry."
+          },
+          "provider": "dsh-context"
+        }
+      ]
+    }
+  }
+}

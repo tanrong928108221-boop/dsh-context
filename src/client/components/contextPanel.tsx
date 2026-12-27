@@ -13,6 +13,7 @@ import {contextBreakdownOf, contextPressureOf, conversationBySeqOf, conversation
 import {useShadowWatch} from '../shadowWatch'
 import {activateViewTab, openContextSidebar, openFleetView, requestContextFocus, requestContextView, type ContextViewTarget} from '../viewFocus'
 import type {ViewKit} from '../viewkit'
+import {makeAgentSwitcherPanel} from './agentSwitcherPanel'
 import {makeContextPanelStat, panelTallyOf} from './contextPanelStats'
 import {MILESTONE_COLOR, MilestoneIcon} from './milestoneIcons'
 import {briefTipRowsOf, usePanelBrief} from './panelBrief'
@@ -107,6 +108,7 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
   const stepTime = (activeMs?: number): string | undefined => (activeMs !== undefined && activeMs > 0 ? fmtDuration(activeMs) : undefined)
   const StackedBar = makeStackedBar(kit)
   const ContextPanelStat = makeContextPanelStat(kit)
+  const AgentSwitcherPanel = makeAgentSwitcherPanel(kit)
   function ContextSectionBody(props: ContextSectionProps): ReactElement | null {
     kit.useLocaleTick()
     const sessionId = typeof props.sessionId === 'string' ? props.sessionId : ''
@@ -231,6 +233,10 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
       }
     const openFleet = (): void => {
       if (openFleetView(ctx, t('tab.fleet'))) dismiss()
+      else openTab()
+    }
+    const openTaskProgress = (): void => {
+      if (activateViewTab(t('tab.taskProgress'))) dismiss()
       else openTab()
     }
     const toggleFold = (): void => {
@@ -447,6 +453,18 @@ export function makeContextSection(ctx: ClientCtx, kit: ViewKit): (props: Contex
                 />
               </div>
             ) : null}
+            <AgentSwitcherPanel
+              compact
+              sessionId={sessionId === '' ? undefined : sessionId}
+              liveUsedTokens={line.tokens}
+              liveContextWindow={line.window}
+              liveModel={data.model}
+              liveTurns={data.counts?.turns}
+              liveToolCalls={toolCallTotal}
+            />
+            <button type="button" className="lc-gran-btn lc-tp-panel-entry" onClick={openTaskProgress}>
+              {t('tab.taskProgress')}
+            </button>
           </div>
         </div>
         <div className="lc-psec-foot">
