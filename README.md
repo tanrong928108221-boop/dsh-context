@@ -74,10 +74,16 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 
 仓库在 `portable/dsh-context/` 提供可移植的 Agent Plugins 1.0.0 插件包，包含 `task-progress`、`agent-coordination` 两个技能和一个本地 stdio MCP 服务（提供任务进度与多 Agent 注册表工具），运行需要本机 Node.js 20+。
 
+在本仓库根目录一键安装（自动打包本地便携包、安装、启用并校验）：
+
 ```bash
-hermes plugins install bowenliang123/dsh-context#portable/dsh-context
-hermes plugins enable dsh-context
-hermes plugins doctor dsh-context
+bash scripts/install-portable.sh
+```
+
+从已发布的远端仓库一键安装：
+
+```bash
+bash scripts/install-portable.sh --from <你的账号>/dsh-context
 ```
 
 WorkBuddy 可将 `portable/dsh-context` 注册到本地 `workbuddy-plugins-local` 市场后启用；任何支持 Agent Plugins 1.0.0 的客户端都可以通过根目录 `plugin.json`、`mcp.json` 和 `skills/` 安装同一目录。

@@ -59,10 +59,16 @@ Fill `dsh-context` in the **Add plugin** wizard's search box, and click **Instal
 
 The repository ships a portable Agent Plugins 1.0.0 package at `portable/dsh-context/` with two skills (`task-progress`, `agent-coordination`) and a local stdio MCP server exposing task progress and multi-agent registry tools. It requires Node.js 20+ on `PATH`.
 
+One-line install from the repository root (packs the local portable package, installs, enables and verifies it):
+
 ```bash
-hermes plugins install bowenliang123/dsh-context#portable/dsh-context
-hermes plugins enable dsh-context
-hermes plugins doctor dsh-context
+bash scripts/install-portable.sh
+```
+
+One-line install from a published remote repository:
+
+```bash
+bash scripts/install-portable.sh --from <your-account>/dsh-context
 ```
 
 For WorkBuddy, register `portable/dsh-context` in the local `workbuddy-plugins-local` marketplace and enable it. Any other client that supports Agent Plugins 1.0.0 can install the same directory through its `plugin.json`, `mcp.json`, and `skills/` layout.
