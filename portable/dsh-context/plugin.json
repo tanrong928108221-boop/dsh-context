@@ -1,0 +1,12 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dsh-context",
+  "version": "1.0.0",
+  "description": "Cross-AI task progress tracking, evidence capture, and multi-agent context coordination through a local MCP server.",
+  "author": {"name": "bowenliang123", "url": "https://github.com/bowenliang123"},
+  "homepage": "https://github.com/bowenliang123/dsh-context",
+  "repository": "https://github.com/bowenliang123/dsh-context",
+  "license": "Apache-2.0",
+  "keywords": ["ai", "task-progress", "multi-agent", "context", "mcp", "hermes", "workbuddy", "codex"],
+  "extensions": {"com.nousresearch.hermes": {"servers": {"dsh-context": {"trust": "untrusted"}}}}
+}
