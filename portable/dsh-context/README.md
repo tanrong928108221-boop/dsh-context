@@ -6,6 +6,7 @@ Cross-AI task progress tracking, evidence capture, and multi-agent context coord
 
 - Skills: `task-progress`, `agent-coordination`
 - Connector: `dsh-context` (local stdio MCP server, no authorization required)
+- Desktop UI: `desktop/plugin.js` (sidebar entry and context insight page; on first use, grant the MCP data folder)
 - Local runtime requirement: Node.js 20 or newer on `PATH`
 
 ## Tools
