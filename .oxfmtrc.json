@@ -10,5 +10,5 @@
   "objectWrap": "collapse",
   "sortImports": {"newlinesBetween": false},
   "sortPackageJson": false,
-  "ignorePatterns": ["**/*.css", "data/**", "tests/host/fixtures/**"]
+  "ignorePatterns": ["**/*.css", "data/**", "tests/host/fixtures/**", "portable/dsh-context/server/**", "portable/dsh-context/desktop/**"]
 }

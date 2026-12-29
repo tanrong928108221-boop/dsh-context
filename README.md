@@ -216,7 +216,7 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 #### 11. 便携 Agent Plugins 包与 16 个 MCP 工具
 
 - **做什么**：把任务进度与多 Agent 注册表能力打包成可跨客户端安装的插件包（`portable/dsh-context/`）。
-- **如何工作**：`plugin.json`（Agent Plugins 1.0.0 manifest）+ `mcp.json`（本地 stdio MCP 服务，`node server/index.mjs`，数据目录由 `DSH_CONTEXT_DATA_DIR` 或 `${PLUGIN_DATA}/data` 指定）+ 2 个技能（`skills/task-progress`、`skills/agent-coordination`）+ 16 个工具（`src/portable/mcpServer.ts` 编译到 `server/index.mjs`）。
+- **如何工作**：`plugin.json`（Agent Plugins 1.0.0 manifest）+ `mcp.json`（本地 stdio MCP 服务，`node server/index.mjs`）+ 2 个技能（`skills/task-progress`、`skills/agent-coordination`）+ 16 个工具（`src/portable/mcpServer.ts` 编译到 `server/index.mjs`）。数据目录优先取环境变量 `DSH_CONTEXT_DATA_DIR`，未设置时取 Hermes 插件数据目录（Windows `%APPDATA%\Hermes\plugin-files\data\dsh-context`、macOS `~/Library/Application Support/Hermes/plugin-files/data/dsh-context`、Linux `$XDG_CONFIG_HOME/Hermes/plugin-files/data/dsh-context`），无法定位时回退到 `~/.dsh-context`。
 - **用户能看到什么**：在 Hermes / WorkBuddy 等客户端的插件列表与对话中看到该插件及其技能、工具；数据保存在 `task-progress.json` 与 `agents.json`。
 - **解决什么问题**：插件只能在 DSH 内使用，无法跨 AI 客户端。
 - **实际帮助**：同一套任务进度数据可以在不同 AI 客户端之间共享。
@@ -229,8 +229,8 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 #### 12. 桌面端「上下文洞察」面板
 
 - **做什么**：在 Hermes Desktop 左侧导航增加「上下文洞察」入口，点进去查看任务进度、缺失/待办项、全部任务与多 Agent 状态。
-- **如何工作**：`portable/dsh-context/desktop/plugin.js` 使用 `@hermes/plugin-sdk` 注册 `ROUTES_AREA` 页面 `/dsh-context`、`SIDEBAR_NAV_AREA` 导航项（codicon `telescope`）和 `PALETTE_AREA` 命令；页面通过 `ctx.files` 读取你授权的数据目录中的 `task-progress.json` 与 `agents.json`，每 5 秒刷新。
-- **用户能看到什么**：左侧「上下文洞察」图标；页面内的总体进度条、三态统计、Missing / Next（待处理）列表、全部任务、Agents 卡片；首次使用有「Choose data folder」授权引导。
+- **如何工作**：`portable/dsh-context/desktop/plugin.js` 使用 `@hermes/plugin-sdk` 注册 `ROUTES_AREA` 页面 `/dsh-context`、`SIDEBAR_NAV_AREA` 导航项（codicon `telescope`）和 `PALETTE_AREA` 命令；页面通过 `ctx.files.readText('data', ...)` 读取插件自带数据目录中的 `task-progress.json` 与 `agents.json`（与 MCP 服务默认目录一致，无需手动授权），若自带目录无文件则依次尝试用户授权的目录，每 5 秒刷新。页面按 `STATUS_WEIGHTS` 从任务列表实时计算总体进度、三态统计与剩余工作量。
+- **用户能看到什么**：左侧「上下文洞察」图标；页面内的总体进度条、三态统计、Missing / Next（待处理）列表、全部任务、Agents 卡片；若所有目录都找不到数据文件，会显示读取错误与「Choose data folder」按钮。
 - **解决什么问题**：桌面端没有可视化入口查看任务进度。
 - **实际帮助**：不打开对话也能快速检查项目还漏了什么。
 
@@ -471,8 +471,8 @@ TaskProgressSnapshot { version, activeProjectId, projects[] }
 ### 7. 本地数据保存方式
 
 - **DSH 客户端**：`localStorage`，key 为 `dsh-context:task-progress:v1`（任务进度）与 `dsh-context:agents-registry`（Agent 注册表）；Store 监听 `storage` 事件实现跨标签页同步，读写异常有兜底（无法读取时返回默认快照）。
-- **便携 MCP 服务**：数据目录由 `DSH_CONTEXT_DATA_DIR` 指定，未设置时为 `~/.dsh-context`；文件为 `task-progress.json` 与 `agents.json`（`mcp.json` 中通过 `${PLUGIN_DATA}/data` 注入）。
-- **Hermes Desktop 面板**：通过 `ctx.files` 读取用户授权的数据目录中的同名 JSON 文件。
+- **便携 MCP 服务**：数据目录优先取 `DSH_CONTEXT_DATA_DIR`，未设置时取 Hermes 插件数据目录（Windows `%APPDATA%\Hermes\plugin-files\data\dsh-context`、macOS `~/Library/Application Support/Hermes/plugin-files/data/dsh-context`、Linux `$XDG_CONFIG_HOME/Hermes/plugin-files/data/dsh-context`），再回退到 `~/.dsh-context`；文件为 `task-progress.json` 与 `agents.json`。
+- **Hermes Desktop 面板**：通过 `ctx.files.readText('data', ...)` 读取插件自带数据目录的同名 JSON 文件（与 MCP 服务默认目录一致），自带目录无文件时尝试用户授权目录。
 
 ### 8. ETA 计算逻辑
 
@@ -574,7 +574,7 @@ pnpm run web
 ### 已验证（有实际运行证据）
 
 - 便携 MCP 服务在隔离数据目录下端到端验证：`initialize`、`tools/list`（16 工具）、建项目→加阶段→加任务→记录证据→更新为 `VERIFIED`→`get_metrics` 返回 `objectivePercent: 100` / `verifiedPercent: 100`、Agent 注册表写入与读取、重启后数据持久化。
-- 便携包自包含：`server/index.mjs` 仅使用 Node 内置模块，无硬编码本机路径，数据目录由 `DSH_CONTEXT_DATA_DIR` 指定。
+- 便携包自包含：`server/index.mjs` 仅使用 Node 内置模块，无硬编码本机路径，数据目录由 `DSH_CONTEXT_DATA_DIR` 或 Hermes 插件数据目录决定。
 - 桌面面板通过 Hermes 官方 `plugin_validate_desktop.py` 准入检查（`REFUSALS: []`、`REVIEW: []`），并已通过官方 `reconcile_desktop_halves_report` 发布到本机 `desktop-plugins/dsh-context/`；`register(ctx)` 模拟确认注册了页面、侧边栏导航（label「上下文洞察」）与命令面板三项。
 - Hermes 中 `hermes plugins doctor dsh-context` 通过（runtime discovery、manifest parsing、import、registration）。
 

@@ -940,7 +940,10 @@ function runTool(ctx, name, args) {
   }
 }
 function defaultDataDir() {
-  return process.env.DSH_CONTEXT_DATA_DIR ?? join(homedir(), ".dsh-context");
+  if (process.env.DSH_CONTEXT_DATA_DIR)
+    return process.env.DSH_CONTEXT_DATA_DIR;
+  const root = process.platform === "win32" ? process.env.APPDATA : process.platform === "darwin" ? join(homedir(), "Library", "Application Support") : process.env.XDG_CONFIG_HOME ?? join(homedir(), ".config");
+  return root ? join(root, "Hermes", "plugin-files", "data", "dsh-context") : join(homedir(), ".dsh-context");
 }
 function jsonRpcResult(id, result) {
   return JSON.stringify({ jsonrpc: "2.0", id, result });
