@@ -6,7 +6,7 @@ Cross-AI task progress tracking, evidence capture, and multi-agent context coord
 
 - Skills: `task-progress`, `agent-coordination`
 - Connector: `dsh-context` (local stdio MCP server, no authorization required)
-- Desktop UI: `desktop/plugin.js` (sidebar entry and context insight page; on first use, grant the MCP data folder)
+- Desktop UI: `desktop/plugin.js` (sidebar entry and context insight page; reads Hermes plugin data folder automatically, with an optional folder-grant fallback)
 - Local runtime requirement: Node.js 20 or newer on `PATH`
 
 ## Tools
@@ -18,7 +18,7 @@ Cross-AI task progress tracking, evidence capture, and multi-agent context coord
 - `task_progress_add_evidence`, `task_progress_add_handoff`, `task_progress_get_metrics`
 - `agents_get_registry`, `agents_select`, `agents_update_context`, `agents_set_status`
 
-Task progress data and the multi-agent registry are stored as JSON under `${PLUGIN_DATA}/data`.
+Task progress data and the multi-agent registry are stored as `task-progress.json` and `agents.json` in `DSH_CONTEXT_DATA_DIR` when set, otherwise in Hermes' plugin data folder (`%APPDATA%\Hermes\plugin-files\data\dsh-context` on Windows, `~/Library/Application Support/Hermes/plugin-files/data/dsh-context` on macOS, `$XDG_CONFIG_HOME/Hermes/plugin-files/data/dsh-context` on Linux), falling back to `~/.dsh-context`.
 
 ## Install
 

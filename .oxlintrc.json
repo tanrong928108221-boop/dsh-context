@@ -3,7 +3,7 @@
   "categories": {"correctness": "off"},
   "options": {"reportUnusedDisableDirectives": "warn", "typeAware": true},
   "env": {"builtin": true},
-  "ignorePatterns": ["**/lib/**", "**/node_modules/**", "tests/host/fixtures/**/*.js", "portable/dsh-context/server/**"],
+  "ignorePatterns": ["**/lib/**", "**/node_modules/**", "tests/host/fixtures/**/*.js", "portable/dsh-context/server/**", "portable/dsh-context/desktop/**"],
   "overrides": [
     {
       "files": ["**/*.{ts,tsx,mts}"],

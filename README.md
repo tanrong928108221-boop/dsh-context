@@ -19,14 +19,14 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 
 ### 2. 这个插件主要解决什么问题？
 
-| 痛点 | 具体表现 | DSH-context 的解法 |
-|---|---|---|
-| 上下文失控 | 不知道对话进行到哪、Token 用了多少、离上下文上限还有多远 | 实时上下文构成、用量与预留检查、时间线 |
-| Token 成本不透明 | 输入/输出 Token 与费用无法核对 | Token 统计、价格与成本、平台余额 |
-| 进度靠猜 | AI 声称“已完成”，但没有测试或验证证据 | 任务状态机 + 证据记录 + 三态权重进度 |
-| 多 Agent 混乱 | 多个 AI 同时工作时分工与交接不透明 | Agent 角色分工、交接历史、多 Agent 注册表 |
-| ETA 失真 | 完成百分比靠 AI 盲猜 | 基于预估工时与实际工时的速率修正 ETA，并给出置信度 |
-| 上下文碎片看不懂 | 不知道哪些内容占用了上下文 | 上下文浏览器（DNA、矩形树图、差异对比） |
+| 痛点             | 具体表现                                                 | DSH-context 的解法                                 |
+| ---------------- | -------------------------------------------------------- | -------------------------------------------------- |
+| 上下文失控       | 不知道对话进行到哪、Token 用了多少、离上下文上限还有多远 | 实时上下文构成、用量与预留检查、时间线             |
+| Token 成本不透明 | 输入/输出 Token 与费用无法核对                           | Token 统计、价格与成本、平台余额                   |
+| 进度靠猜         | AI 声称“已完成”，但没有测试或验证证据                    | 任务状态机 + 证据记录 + 三态权重进度               |
+| 多 Agent 混乱    | 多个 AI 同时工作时分工与交接不透明                       | Agent 角色分工、交接历史、多 Agent 注册表          |
+| ETA 失真         | 完成百分比靠 AI 盲猜                                     | 基于预估工时与实际工时的速率修正 ETA，并给出置信度 |
+| 上下文碎片看不懂 | 不知道哪些内容占用了上下文                               | 上下文浏览器（DNA、矩形树图、差异对比）            |
 
 ### 3. 原有功能与新增功能分别是什么？
 
@@ -216,7 +216,7 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 #### 11. 便携 Agent Plugins 包与 16 个 MCP 工具
 
 - **做什么**：把任务进度与多 Agent 注册表能力打包成可跨客户端安装的插件包（`portable/dsh-context/`）。
-- **如何工作**：`plugin.json`（Agent Plugins 1.0.0 manifest）+ `mcp.json`（本地 stdio MCP 服务，`node server/index.mjs`，数据目录由 `DSH_CONTEXT_DATA_DIR` 或 `${PLUGIN_DATA}/data` 指定）+ 2 个技能（`skills/task-progress`、`skills/agent-coordination`）+ 16 个工具（`src/portable/mcpServer.ts` 编译到 `server/index.mjs`）。
+- **如何工作**：`plugin.json`（Agent Plugins 1.0.0 manifest）+ `mcp.json`（本地 stdio MCP 服务，`node server/index.mjs`）+ 2 个技能（`skills/task-progress`、`skills/agent-coordination`）+ 16 个工具（`src/portable/mcpServer.ts` 编译到 `server/index.mjs`）。数据目录优先取环境变量 `DSH_CONTEXT_DATA_DIR`，未设置时取 Hermes 插件数据目录（Windows `%APPDATA%\Hermes\plugin-files\data\dsh-context`、macOS `~/Library/Application Support/Hermes/plugin-files/data/dsh-context`、Linux `$XDG_CONFIG_HOME/Hermes/plugin-files/data/dsh-context`），无法定位时回退到 `~/.dsh-context`。
 - **用户能看到什么**：在 Hermes / WorkBuddy 等客户端的插件列表与对话中看到该插件及其技能、工具；数据保存在 `task-progress.json` 与 `agents.json`。
 - **解决什么问题**：插件只能在 DSH 内使用，无法跨 AI 客户端。
 - **实际帮助**：同一套任务进度数据可以在不同 AI 客户端之间共享。
@@ -229,8 +229,8 @@ A comprehensive DeepSeek Harness (DSH) plugin and multi-agent universal extensio
 #### 12. 桌面端「上下文洞察」面板
 
 - **做什么**：在 Hermes Desktop 左侧导航增加「上下文洞察」入口，点进去查看任务进度、缺失/待办项、全部任务与多 Agent 状态。
-- **如何工作**：`portable/dsh-context/desktop/plugin.js` 使用 `@hermes/plugin-sdk` 注册 `ROUTES_AREA` 页面 `/dsh-context`、`SIDEBAR_NAV_AREA` 导航项（codicon `telescope`）和 `PALETTE_AREA` 命令；页面通过 `ctx.files` 读取你授权的数据目录中的 `task-progress.json` 与 `agents.json`，每 5 秒刷新。
-- **用户能看到什么**：左侧「上下文洞察」图标；页面内的总体进度条、三态统计、Missing / Next（待处理）列表、全部任务、Agents 卡片；首次使用有「Choose data folder」授权引导。
+- **如何工作**：`portable/dsh-context/desktop/plugin.js` 使用 `@hermes/plugin-sdk` 注册 `ROUTES_AREA` 页面 `/dsh-context`、`SIDEBAR_NAV_AREA` 导航项（codicon `telescope`）和 `PALETTE_AREA` 命令；页面通过 `ctx.files.readText('data', ...)` 读取插件自带数据目录中的 `task-progress.json` 与 `agents.json`（与 MCP 服务默认目录一致，无需手动授权），若自带目录无文件则依次尝试用户授权的目录，每 5 秒刷新。页面按 `STATUS_WEIGHTS` 从任务列表实时计算总体进度、三态统计与剩余工作量。
+- **用户能看到什么**：左侧「上下文洞察」图标；页面内的总体进度条、三态统计、Missing / Next（待处理）列表、全部任务、Agents 卡片；若所有目录都找不到数据文件，会显示读取错误与「Choose data folder」按钮。
 - **解决什么问题**：桌面端没有可视化入口查看任务进度。
 - **实际帮助**：不打开对话也能快速检查项目还漏了什么。
 
@@ -325,14 +325,14 @@ bash scripts/install-portable.sh --from <账号>/dsh-context
 
 ### 9. 如何理解 IMPLEMENTED、TESTED、VERIFIED（以及其他状态）
 
-| 状态 | 中文 | 含义 | 进度权重 |
-|---|---|---|---|
-| `PENDING` | 待开始 | 还没开始 | 0 |
-| `IN_PROGRESS` | 进行中 | 正在做 | 0.25 |
-| `IMPLEMENTED` | 已实现 | 代码/功能已写完 | 0.6 |
-| `TESTED` | 已测试 | 已运行测试或构建 | 0.85 |
-| `VERIFIED` | 已验证 | 有证据确认通过（审查/验证） | 1 |
-| `BLOCKED` | 已阻塞 | 被问题卡住，可填原因 | 0.1 |
+| 状态          | 中文   | 含义                        | 进度权重 |
+| ------------- | ------ | --------------------------- | -------- |
+| `PENDING`     | 待开始 | 还没开始                    | 0        |
+| `IN_PROGRESS` | 进行中 | 正在做                      | 0.25     |
+| `IMPLEMENTED` | 已实现 | 代码/功能已写完             | 0.6      |
+| `TESTED`      | 已测试 | 已运行测试或构建            | 0.85     |
+| `VERIFIED`    | 已验证 | 有证据确认通过（审查/验证） | 1        |
+| `BLOCKED`     | 已阻塞 | 被问题卡住，可填原因        | 0.1      |
 
 - 三态进度卡片分别显示「已实现 / 已测试 / 已验证」的累计占比（`TESTED` 同时计入已实现，`VERIFIED` 同时计入已实现与已测试）。
 - 没有 `FAILED` 状态：失败请用证据的「通过」开关为否，或标为 `BLOCKED` 并填写原因。
@@ -413,20 +413,20 @@ dsh-context/
 
 ### 3. 新增模块结构
 
-| 模块 | 文件 | 作用 |
-|---|---|---|
-| 任务模型 | `src/shared/taskProgressModel.ts` | 类型、状态权重、进度/里程碑/ETA/阶段进度/下一步建议、默认快照、解析与序列化 |
-| 任务 Store | `src/client/taskProgressStore.ts` | `localStorage` 持久化（key `dsh-context:task-progress:v1`）、增删改、跨标签页 `storage` 事件同步 |
-| 任务视图 | `src/client/components/taskProgressView.tsx` | 任务进度主页面（项目/阶段/任务/证据/交接/建议/ETA） |
-| 任务卡片 | `src/client/components/taskProgressCard.tsx` | 概览卡片 |
-| 任务标签 | `src/client/taskProgressTab.ts` | 注册「任务进度」标签 |
-| Agent 模型 | `src/shared/agentsRegistry.ts` | 4 个 Agent 系统默认配置、状态、上下文快照、解析 |
-| Agent 适配器 | `src/shared/agentAdapter.ts` | 环境探测、Token 计数、上下文同步（`createHermesAdapter` 等） |
-| Agent Store | `src/client/agentsStore.ts` | `localStorage` key `dsh-context:agents-registry` |
-| Agent 切换器 | `src/client/components/agentSwitcherPanel.tsx` | 切换当前 Agent、显示状态与上下文 |
-| 便携 MCP | `src/portable/mcpServer.ts` → `portable/dsh-context/server/index.mjs` | 16 个工具、JSON 存储、stdin/stdout JSON-RPC 2.0 |
-| 桌面面板 | `portable/dsh-context/desktop/plugin.js` | Hermes Desktop 侧边栏入口与页面 |
-| 桥接 | `src/host/universalBridge.ts`、`src/bridge/index.ts` | 跨运行环境宿主-客户端桥接 |
+| 模块         | 文件                                                                  | 作用                                                                                             |
+| ------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 任务模型     | `src/shared/taskProgressModel.ts`                                     | 类型、状态权重、进度/里程碑/ETA/阶段进度/下一步建议、默认快照、解析与序列化                      |
+| 任务 Store   | `src/client/taskProgressStore.ts`                                     | `localStorage` 持久化（key `dsh-context:task-progress:v1`）、增删改、跨标签页 `storage` 事件同步 |
+| 任务视图     | `src/client/components/taskProgressView.tsx`                          | 任务进度主页面（项目/阶段/任务/证据/交接/建议/ETA）                                              |
+| 任务卡片     | `src/client/components/taskProgressCard.tsx`                          | 概览卡片                                                                                         |
+| 任务标签     | `src/client/taskProgressTab.ts`                                       | 注册「任务进度」标签                                                                             |
+| Agent 模型   | `src/shared/agentsRegistry.ts`                                        | 4 个 Agent 系统默认配置、状态、上下文快照、解析                                                  |
+| Agent 适配器 | `src/shared/agentAdapter.ts`                                          | 环境探测、Token 计数、上下文同步（`createHermesAdapter` 等）                                     |
+| Agent Store  | `src/client/agentsStore.ts`                                           | `localStorage` key `dsh-context:agents-registry`                                                 |
+| Agent 切换器 | `src/client/components/agentSwitcherPanel.tsx`                        | 切换当前 Agent、显示状态与上下文                                                                 |
+| 便携 MCP     | `src/portable/mcpServer.ts` → `portable/dsh-context/server/index.mjs` | 16 个工具、JSON 存储、stdin/stdout JSON-RPC 2.0                                                  |
+| 桌面面板     | `portable/dsh-context/desktop/plugin.js`                              | Hermes Desktop 侧边栏入口与页面                                                                  |
+| 桥接         | `src/host/universalBridge.ts`、`src/bridge/index.ts`                  | 跨运行环境宿主-客户端桥接                                                                        |
 
 ### 4. 各模块之间的关系
 
@@ -471,8 +471,8 @@ TaskProgressSnapshot { version, activeProjectId, projects[] }
 ### 7. 本地数据保存方式
 
 - **DSH 客户端**：`localStorage`，key 为 `dsh-context:task-progress:v1`（任务进度）与 `dsh-context:agents-registry`（Agent 注册表）；Store 监听 `storage` 事件实现跨标签页同步，读写异常有兜底（无法读取时返回默认快照）。
-- **便携 MCP 服务**：数据目录由 `DSH_CONTEXT_DATA_DIR` 指定，未设置时为 `~/.dsh-context`；文件为 `task-progress.json` 与 `agents.json`（`mcp.json` 中通过 `${PLUGIN_DATA}/data` 注入）。
-- **Hermes Desktop 面板**：通过 `ctx.files` 读取用户授权的数据目录中的同名 JSON 文件。
+- **便携 MCP 服务**：数据目录优先取 `DSH_CONTEXT_DATA_DIR`，未设置时取 Hermes 插件数据目录（Windows `%APPDATA%\Hermes\plugin-files\data\dsh-context`、macOS `~/Library/Application Support/Hermes/plugin-files/data/dsh-context`、Linux `$XDG_CONFIG_HOME/Hermes/plugin-files/data/dsh-context`），再回退到 `~/.dsh-context`；文件为 `task-progress.json` 与 `agents.json`。
+- **Hermes Desktop 面板**：通过 `ctx.files.readText('data', ...)` 读取插件自带数据目录的同名 JSON 文件（与 MCP 服务默认目录一致），自带目录无文件时尝试用户授权目录。
 
 ### 8. ETA 计算逻辑
 
@@ -574,7 +574,7 @@ pnpm run web
 ### 已验证（有实际运行证据）
 
 - 便携 MCP 服务在隔离数据目录下端到端验证：`initialize`、`tools/list`（16 工具）、建项目→加阶段→加任务→记录证据→更新为 `VERIFIED`→`get_metrics` 返回 `objectivePercent: 100` / `verifiedPercent: 100`、Agent 注册表写入与读取、重启后数据持久化。
-- 便携包自包含：`server/index.mjs` 仅使用 Node 内置模块，无硬编码本机路径，数据目录由 `DSH_CONTEXT_DATA_DIR` 指定。
+- 便携包自包含：`server/index.mjs` 仅使用 Node 内置模块，无硬编码本机路径，数据目录由 `DSH_CONTEXT_DATA_DIR` 或 Hermes 插件数据目录决定。
 - 桌面面板通过 Hermes 官方 `plugin_validate_desktop.py` 准入检查（`REFUSALS: []`、`REVIEW: []`），并已通过官方 `reconcile_desktop_halves_report` 发布到本机 `desktop-plugins/dsh-context/`；`register(ctx)` 模拟确认注册了页面、侧边栏导航（label「上下文洞察」）与命令面板三项。
 - Hermes 中 `hermes plugins doctor dsh-context` 通过（runtime discovery、manifest parsing、import、registration）。
 

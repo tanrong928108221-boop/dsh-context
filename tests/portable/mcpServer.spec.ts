@@ -1,8 +1,8 @@
 import {afterEach, describe, expect, it} from 'bun:test'
 import {mkdtempSync, rmSync, writeFileSync} from 'node:fs'
-import {tmpdir} from 'node:os'
+import {homedir, tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {createMcpServer, MCP_SERVER_NAME, MCP_SERVER_VERSION} from '../../src/portable/mcpServer'
+import {createMcpServer, defaultDataDir, MCP_SERVER_NAME, MCP_SERVER_VERSION} from '../../src/portable/mcpServer'
 
 const dirs: string[] = []
 
@@ -262,5 +262,34 @@ describe('portable mcp server', () => {
     expect(await fail('agents_set_status', {agentId: 'hermes', status: 'busy'})).toContain('Invalid status')
     expect(await fail('agents_update_context', {agentId: 'hermes', turns: 'many'})).toContain('Invalid number argument')
     expect(await fail('agents_update_context', {agentId: 'hermes', activeSessionId: 7})).toContain('Missing or invalid string argument')
+  })
+
+  it('defaults to the Hermes plugin data folder across platforms', () => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')
+    const appdata = process.env.APPDATA
+    const xdg = process.env.XDG_CONFIG_HOME
+    try {
+      process.env.DSH_CONTEXT_DATA_DIR = makeDir()
+      expect(defaultDataDir()).toBe(process.env.DSH_CONTEXT_DATA_DIR)
+      delete process.env.DSH_CONTEXT_DATA_DIR
+      Object.defineProperty(process, 'platform', {value: 'win32', configurable: true})
+      process.env.APPDATA = 'C:/Users/User/AppData/Roaming'
+      expect(defaultDataDir()).toBe(join('C:/Users/User/AppData/Roaming', 'Hermes', 'plugin-files', 'data', 'dsh-context'))
+      delete process.env.APPDATA
+      expect(defaultDataDir()).toBe(join(homedir(), '.dsh-context'))
+      Object.defineProperty(process, 'platform', {value: 'darwin', configurable: true})
+      expect(defaultDataDir()).toBe(join(homedir(), 'Library', 'Application Support', 'Hermes', 'plugin-files', 'data', 'dsh-context'))
+      Object.defineProperty(process, 'platform', {value: 'linux', configurable: true})
+      process.env.XDG_CONFIG_HOME = '/tmp/xdg'
+      expect(defaultDataDir()).toBe(join('/tmp/xdg', 'Hermes', 'plugin-files', 'data', 'dsh-context'))
+      delete process.env.XDG_CONFIG_HOME
+      expect(defaultDataDir()).toBe(join(homedir(), '.config', 'Hermes', 'plugin-files', 'data', 'dsh-context'))
+    } finally {
+      if (platform) Object.defineProperty(process, 'platform', platform)
+      if (appdata === undefined) delete process.env.APPDATA
+      else process.env.APPDATA = appdata
+      if (xdg === undefined) delete process.env.XDG_CONFIG_HOME
+      else process.env.XDG_CONFIG_HOME = xdg
+    }
   })
 })
